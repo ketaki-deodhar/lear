@@ -16,6 +16,7 @@ class IAEventFilings(str, Enum):
     FILE_ICORP = 'FILE_ICORP'
     FILE_ICORU = 'FILE_ICORU'
     FILE_ICORC = 'FILE_ICORC'
+    FILE_BEINC = 'FILE_BEINC'
 
     @classmethod
     def has_value(cls, value):

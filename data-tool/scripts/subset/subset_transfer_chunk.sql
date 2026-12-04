@@ -40,7 +40,7 @@ with corp_list as (
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
 		-- altered from BC to BEN then BEN to BC before directed launch
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
 	select *
@@ -94,7 +94,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -127,7 +127,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -158,7 +158,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -190,7 +190,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -237,7 +237,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -274,7 +274,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -397,7 +397,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
 	select *
@@ -429,7 +429,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -463,7 +463,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -494,7 +494,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -537,7 +537,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -566,7 +566,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -595,7 +595,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -628,7 +628,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -669,7 +669,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -699,7 +699,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -732,7 +732,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -771,7 +771,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -802,7 +802,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -870,7 +870,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -901,7 +901,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -935,7 +935,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -965,7 +965,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -1000,7 +1000,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -1031,7 +1031,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -1060,7 +1060,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -1109,7 +1109,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -1151,7 +1151,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -1187,7 +1187,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -1223,7 +1223,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *
@@ -1260,7 +1260,7 @@ with corp_list as (
 	from corporation c
 	where &oracle_corp_num_predicate
 		and &oracle_corp_type_predicate
-		and c.CORP_NUM not in ('0460007', '1255957', '1186381')
+		and c.CORP_NUM not in ('0460007', '1186381')
 ),
 corporation_cte as (
     select *

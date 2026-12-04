@@ -120,7 +120,7 @@ class tmpl_TemplateBundle:
     pg_boolean_casts: tmpl_TemplateSpec
     pg_fastload_begin: tmpl_TemplateSpec
     pg_fastload_end: tmpl_TemplateSpec
-    pg_purge_bcomps_excluded: tmpl_TemplateSpec
+    # pg_purge_bcomps_excluded: tmpl_TemplateSpec
     delete_chunk: tmpl_TemplateSpec
     transfer_chunk: tmpl_TemplateSpec
     delete_cars: tmpl_TemplateSpec
@@ -340,10 +340,10 @@ def tmpl_default_bundle(repo_root: Path) -> tmpl_TemplateBundle:
         name="subset_pg_fastload_end",
         path=subset_dir / "subset_pg_fastload_end.sql",
     )
-    pg_purge_bcomps_excluded = tmpl_TemplateSpec(
-        name="subset_pg_purge_bcomps_excluded",
-        path=subset_dir / "subset_pg_purge_bcomps_excluded.sql",
-    )
+    # pg_purge_bcomps_excluded = tmpl_TemplateSpec(
+    #     name="subset_pg_purge_bcomps_excluded",
+    #     path=subset_dir / "subset_pg_purge_bcomps_excluded.sql",
+    # )
     delete_chunk = tmpl_TemplateSpec(
         name="subset_delete_chunk",
         path=subset_dir / "subset_delete_chunk.sql",
@@ -375,7 +375,7 @@ def tmpl_default_bundle(repo_root: Path) -> tmpl_TemplateBundle:
         pg_boolean_casts=pg_boolean_casts,
         pg_fastload_begin=pg_fastload_begin,
         pg_fastload_end=pg_fastload_end,
-        pg_purge_bcomps_excluded=pg_purge_bcomps_excluded,
+        # pg_purge_bcomps_excluded=pg_purge_bcomps_excluded,
         delete_chunk=delete_chunk,
         transfer_chunk=transfer_chunk,
         delete_cars=delete_cars,
@@ -634,7 +634,7 @@ def gen_build_master_script_inline(
     templates: tmpl_TemplateBundle,
     delete_chunk_files: Sequence[Path],
     transfer_chunk_files: Sequence[Path],
-    pg_purge_script_path: Path,
+    # pg_purge_script_path: Path,
 ) -> str:
     lines: List[str] = []
     lines.append("vset cli.settings.ignore_errors=false")
@@ -701,8 +701,8 @@ def gen_build_master_script_inline(
             lines.append(f"execute {chunk_file.as_posix()}")
             lines.append("")
 
-    lines.append("-- purge BCOMPS-excluded corps (computed in Postgres after load)")
-    lines.append(f"execute {pg_purge_script_path.as_posix()}")
+    # lines.append("-- purge BCOMPS-excluded corps (computed in Postgres after load)")
+    # lines.append(f"execute {pg_purge_script_path.as_posix()}")
     lines.append("")
 
     _gen_emit_pg_disable_end(lines, cfg=cfg, templates=templates)
@@ -839,8 +839,8 @@ def gen_build_master_script_vset(
             lines.append(f"execute {templates.transfer_chunk.path.as_posix()}")
             lines.append("")
 
-    lines.append("-- purge BCOMPS-excluded corps (computed in Postgres after load)")
-    lines.append(f"execute {templates.pg_purge_bcomps_excluded.path.as_posix()}")
+    # lines.append("-- purge BCOMPS-excluded corps (computed in Postgres after load)")
+    # lines.append(f"execute {templates.pg_purge_bcomps_excluded.path.as_posix()}")
     lines.append("")
 
     _gen_emit_pg_disable_end(lines, cfg=cfg, templates=templates)
@@ -1066,7 +1066,7 @@ def run(cfg: cfg_GenerationConfig) -> int:
         templates.pg_boolean_casts,
         templates.pg_fastload_begin,
         templates.pg_fastload_end,
-        templates.pg_purge_bcomps_excluded,
+        # templates.pg_purge_bcomps_excluded,
         templates.delete_cars,
         templates.transfer_cars,
     ):
@@ -1138,20 +1138,20 @@ def run(cfg: cfg_GenerationConfig) -> int:
                 pg_debug_session_probes=cfg.pg_debug_session_probes,
             )
 
-        pg_purge_script_path = templates.pg_purge_bcomps_excluded.path
-        if cfg.pg_debug_session_probes:
-            pg_purge_script_path = gen_write_pg_debug_copy(
-                out_path=cfg.out_chunks_dir / "pg_purge_bcomps_excluded_debug.sql",
-                source_path=templates.pg_purge_bcomps_excluded.path,
-                probe_label="execute:pg_purge_bcomps_excluded",
-            )
+        # pg_purge_script_path = templates.pg_purge_bcomps_excluded.path
+        # if cfg.pg_debug_session_probes:
+        #     pg_purge_script_path = gen_write_pg_debug_copy(
+        #         out_path=cfg.out_chunks_dir / "pg_purge_bcomps_excluded_debug.sql",
+        #         source_path=templates.pg_purge_bcomps_excluded.path,
+        #         probe_label="execute:pg_purge_bcomps_excluded",
+        #     )
 
         master_text = gen_build_master_script_inline(
             cfg=cfg,
             templates=templates,
             delete_chunk_files=delete_files,
             transfer_chunk_files=transfer_files,
-            pg_purge_script_path=pg_purge_script_path,
+            # pg_purge_script_path=pg_purge_script_path,
         )
         gen_write_text(cfg.out_master, master_text)
 

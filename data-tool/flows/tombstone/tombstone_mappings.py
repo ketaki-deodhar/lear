@@ -13,6 +13,8 @@ class EventFilings(str, Enum):
     FILE_NOALB = 'FILE_NOALB'
     FILE_NOALU = 'FILE_NOALU'
     FILE_NOALC = 'FILE_NOALC'
+    FILE_NOALE = 'FILE_NOALE'
+    FILE_NOALR = 'FILE_NOALR'
     FILE_AM_AR = 'FILE_AM_AR'
     FILE_AM_BC = 'FILE_AM_BC'
     FILE_AM_LI = 'FILE_AM_LI'
@@ -153,6 +155,7 @@ class EventFilings(str, Enum):
     FILE_ICORU = 'FILE_ICORU'
     FILE_ICORC = 'FILE_ICORC'
     FILE_OTINC = 'FILE_OTINC'
+    FILE_BEINC = 'FILE_BEINC'
 
     # CONVOTHER Incorporation Application
     CONVOTHER_OTINC = 'CONVOTHER_OTINC'
@@ -233,6 +236,8 @@ EVENT_FILING_LEAR_TARGET_MAPPING = {
     EventFilings.FILE_NOALB: 'alteration',
     EventFilings.FILE_NOALU: 'alteration',
     EventFilings.FILE_NOALC: 'alteration',
+    EventFilings.FILE_NOALE: 'alteration',
+    EventFilings.FILE_NOALR: 'alteration',
     EventFilings.FILE_AM_AR: 'alteration',
     EventFilings.FILE_AM_BC: 'alteration',
     EventFilings.FILE_AM_LI: 'alteration',
@@ -350,6 +355,7 @@ EVENT_FILING_LEAR_TARGET_MAPPING = {
     EventFilings.FILE_ICORU: 'incorporationApplication',
     EventFilings.FILE_ICORC: 'incorporationApplication',
     EventFilings.FILE_OTINC: 'incorporationApplication',
+    EventFilings.FILE_BEINC: 'incorporationApplication',
 
     # CONVOTHER Incorporation Application
     EventFilings.CONVOTHER_OTINC: 'incorporationApplication',
@@ -411,6 +417,8 @@ EVENT_FILING_DISPLAY_NAME_MAPPING = {
     EventFilings.FILE_NOALB: 'Notice of Alteration from a BC Unlimited Liability Company to Become a BC Company',
     EventFilings.FILE_NOALU: 'Notice of Alteration from a BC Company to Become a BC Unlimited Liability Company',
     EventFilings.FILE_NOALC: 'Notice of Alteration from a BC Company to Become a Community Contribution Company',
+    EventFilings.FILE_NOALE: 'Notice of Alteration from a BC Company to a Benefit Company',
+    EventFilings.FILE_NOALR: 'Notice of Alteration from a Benefit Company to a BC Company',
     EventFilings.FILE_AM_AR: 'Amendment - Annual Report',
     EventFilings.FILE_AM_BC: 'Amendment - Translated Name',
     EventFilings.FILE_AM_LI: 'Amendment - Ledger Information',
@@ -512,6 +520,7 @@ EVENT_FILING_DISPLAY_NAME_MAPPING = {
     EventFilings.FILE_ICORU: 'Incorporation Application for a BC Unlimited Liability Company',
     EventFilings.FILE_ICORC: 'Incorporation Application for a Community Contribution Company',
     EventFilings.FILE_OTINC: 'Incorporation Application',
+    EventFilings.FILE_BEINC: 'Incorporation Application for a BC Benefit Company',
 
     # CONVOTHER Incorporation Application
     EventFilings.CONVOTHER_OTINC: 'Incorporation Application',
@@ -605,6 +614,7 @@ SKIPPED_EVENT_FILE_TYPES = [
 NO_FILING_EVENT_FILE_TYPES = [
     'SYSD1_NULL',
     'SYSD2_NULL',
+    'FILE_NULL'
     # TODO: decide on the final list
 ]
 
