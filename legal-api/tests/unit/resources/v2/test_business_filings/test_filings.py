@@ -282,6 +282,44 @@ def test_get_completed_temp_business_filing_public_user(app, session, client, re
     assert rv.json['filing']['business']['identifier'] == business.identifier
 
 
+@pytest.mark.parametrize('test_name, is_temp_reg, gate_on, expected', [
+    ('business filing', False, True, HTTPStatus.FORBIDDEN),
+    ('business filing with the gate off', False, False, HTTPStatus.OK),
+    ('bootstrap filing', True, True, HTTPStatus.FORBIDDEN),
+])
+def test_get_filing_without_view_access(app, session, client, requests_mock, jwt, monkeypatch,
+                                        test_name, is_temp_reg, gate_on, expected):
+    """Assert a logged in user without view access gets 403 (not 401) for a single filing when authV2Filing is on."""
+    mock_new_feature(monkeypatch, 'authV2Filing', gate_on)
+
+    if is_temp_reg:
+        identifier = 'Tb31yQIuBw'
+        temp_reg = RegistrationBootstrap()
+        temp_reg._identifier = identifier
+        temp_reg.save()
+        json_data = copy.deepcopy(FILING_HEADER)
+        json_data['filing']['header']['name'] = 'incorporationApplication'
+        del json_data['filing']['business']
+        json_data['filing']['incorporationApplication'] = copy.deepcopy(INCORPORATION)
+        filing = factory_pending_filing(None, json_data)
+        filing.temp_reg = identifier
+        filing.save()
+        url = f'/api/v2/businesses/{identifier}/filings'
+    else:
+        identifier = 'CP7654321'
+        business = factory_business(identifier)
+        filing = factory_completed_filing(business, copy.deepcopy(ANNUAL_REPORT))
+        url = f'/api/v2/businesses/{identifier}/filings/{filing.id}'
+
+    requests_mock.get(f"{app.config.get('AUTH_SVC_URL')}/entities/{identifier}/authorizations", json={'roles': []})
+
+    rv = client.get(url, headers=create_header(jwt, [PUBLIC_USER], identifier))
+
+    assert rv.status_code == expected
+    if expected == HTTPStatus.FORBIDDEN:
+        assert rv.json['message'] == f'You are not authorized to view filing {identifier}.'
+
+
 def test_get_filings_tramway_uses_ledger_listing(session, client, jwt, mocker):
     """Assert real tramway numbers use ledger listing, not the temp-reg path."""
     identifier = 'TMY0000008'
@@ -370,7 +408,9 @@ def test_get_withdrawn_temp_business_filing(app, session, client, requests_mock,
     now_filing = factory_filing(None, now_json_data)
     now_filing.withdrawn_filing_id = withdrawn_filing_id
     now_filing.submitter_id = user.id
-    now_filing.submitter_roles = UserRoles.staff
+    user.login_source = 'IDIR'
+    user.save()
+    now_filing.submitter_roles = None
     now_filing.save()
     new_business_filing.withdrawal_pending = True
     new_business_filing.save()
@@ -635,7 +675,9 @@ def test_post_authorized_draft_ar(session, client, jwt):
     assert rv.status_code == HTTPStatus.CREATED
 
 
-def test_post_not_authorized_draft_ar(app, session, client, jwt, requests_mock):
+def test_post_not_authorized_draft_ar(
+    app, session, client, jwt, requests_mock, authorized_business_filing_user
+):
     """Assert that a unpaid filing can be posted."""
     identifier = 'CP7654321'
     factory_business(identifier)
@@ -646,10 +688,12 @@ def test_post_not_authorized_draft_ar(app, session, client, jwt, requests_mock):
                      headers=create_header(jwt, [BASIC_USER], 'WRONGUSER')
                      )
 
-    assert rv.status_code == HTTPStatus.UNAUTHORIZED
+    assert rv.status_code == HTTPStatus.FORBIDDEN
 
 
-def test_post_not_allowed_historical(app, session, client, jwt, requests_mock):
+def test_post_not_allowed_historical(
+    app, session, client, jwt, requests_mock, authorized_business_filing_user
+):
     """Assert that a filing is not allowed for historical business."""
     identifier = 'CP7654321'
     factory_business(identifier, state=Business.State.HISTORICAL)
@@ -660,7 +704,7 @@ def test_post_not_allowed_historical(app, session, client, jwt, requests_mock):
                      headers=create_header(jwt, [BASIC_USER], 'WRONGUSER')
                      )
 
-    assert rv.status_code == HTTPStatus.UNAUTHORIZED
+    assert rv.status_code == HTTPStatus.FORBIDDEN
 
 
 def test_post_allowed_historical(session, client, jwt):
@@ -1406,7 +1450,19 @@ def test_delete_filing_not_authorized(session, client, jwt):
 
     rv = client.delete(f'/api/v2/businesses/{identifier}/filings/{filings.id}', headers=headers)
 
-    assert rv.status_code == HTTPStatus.UNAUTHORIZED
+    assert rv.status_code == HTTPStatus.FORBIDDEN
+
+
+def test_patch_filing_not_authorized(session, client, jwt):
+    """Assert a user without edit access to the business gets 403 when resetting a filing."""
+    identifier = 'CP7654321'
+    business = factory_business(identifier)
+    filing = factory_filing(business, ANNUAL_REPORT)
+    headers = create_header(jwt, ['BAD ROLE'], identifier)
+
+    rv = client.patch(f'/api/v2/businesses/{identifier}/filings/{filing.id}', json={}, headers=headers)
+
+    assert rv.status_code == HTTPStatus.FORBIDDEN
 
 
 ULC_LTD_DELETION_LOCKED_MESSAGE: Final = 'You must complete this alteration filing to become a BC Benefit Company.'
@@ -1844,19 +1900,25 @@ def test_coa_future_effective(session, client, jwt):
 
 
 @pytest.mark.parametrize(
-    'test_name, submitter_role, jwt_role, username, expected',
+    'test_name, submitter_role, jwt_role, username, firstname, lastname, login_source, expected',
     [
-        ('staff-staff', UserRoles.staff, UserRoles.staff, 'idir/staff-user', 'staff-user'),
-        ('system-staff', UserRoles.system, UserRoles.staff, 'system', 'system'),
-        ('unknown-staff', None, UserRoles.staff, 'some-user', 'some-user'),
-        ('system-public', UserRoles.system, UserRoles.public_user, 'system', 'Registry Staff'),
-        ('staff-public', UserRoles.staff, UserRoles.public_user, 'idir/staff-user', 'Registry Staff'),
-        ('public-staff', UserRoles.public_user, UserRoles.staff, 'bcsc/public_user', 'bcsc/public_user'),
-        ('public-public', UserRoles.public_user, UserRoles.public_user, 'bcsc/public_user', 'bcsc/public_user'),
-        ('unknown-public', None, UserRoles.public_user, 'some-user', 'some-user'),
+        ('staff-staff', UserRoles.staff, UserRoles.staff, 'idir/staff-user', None, None, 'IDIR', 'staff-user'),
+        ('system-staff', UserRoles.system, UserRoles.staff, 'system', None, None, None, 'system'),
+        ('unknown-staff', None, UserRoles.staff, 'some-user', None, None, None, 'some-user'),
+        ('system-public', UserRoles.system, UserRoles.public_user, 'system', None, None, None, 'Registry Staff'),
+        ('staff-public', UserRoles.staff, UserRoles.public_user, 'idir/staff-user', None, None, 'BCSC', 'Registry Staff'),
+        ('public-staff', UserRoles.public_user, UserRoles.staff, 'bcsc/public_user', None, None, None, 'bcsc/public_user'),
+        ('public-public', UserRoles.public_user, UserRoles.public_user, 'bcsc/public_user', None, None, None, 'bcsc/public_user'),
+        ('unknown-public', None, UserRoles.public_user, 'some-user', None, None, None, 'some-user'),
+        ('missing-role-bcsc', None, UserRoles.public_user, 'bcsc/public_user', 'Susan', 'Smith', 'BCSC', 'S. Smith'),
+        ('missing-role-idir-public', None, UserRoles.public_user, 'idir/staff-user', 'Susan', 'Smith', 'IDIR',
+         'Registry Staff'),
+        ('missing-role-idir-staff', None, UserRoles.staff, 'idir/staff-user', 'Susan', 'Smith', 'IDIR',
+         'Susan Smith'),
     ]
 )
-def test_filing_redaction(app, session, client, requests_mock, jwt, test_name, submitter_role, jwt_role, username, expected):
+def test_filing_redaction(app, session, client, requests_mock, jwt, test_name, submitter_role, jwt_role, username,
+                          firstname, lastname, login_source, expected):
     """Assert that the core filing is saved to the backing store."""
     from legal_api.core.filing import Filing as CoreFiling
     try:
@@ -1871,7 +1933,9 @@ def test_filing_redaction(app, session, client, requests_mock, jwt, test_name, s
                 'specialResolution': {
                     'resolution': 'Year challenge is hitting oppo for the win.'
                 }}}
-        user = factory_user(username)
+        user = factory_user(username, firstname, lastname)
+        user.login_source = login_source
+        user.save()
         business = factory_business(identifier, (datetime.now(UTC) - datedelta.YEAR), None, Business.LegalTypes.BCOMP.value)
         filing.json = filing_submission
         filing.save()
@@ -1974,7 +2038,9 @@ def test_create_invoice_forwards_account_linking_key(session, requests_mock, cli
 @pytest.mark.parametrize('test_name, role, feature_on, account_id, linking_key, expected_account', [
     ('public_user', PUBLIC_USER, True, '12345', None, '12345'),
     ('public_user_feature_off', PUBLIC_USER, False, '12345', None, None),
-    ('public_user_linking_key', PUBLIC_USER, True, '12345', 'test-linking-key', None),
+    ('public_user_linking_key', PUBLIC_USER, True, '12345', 'test-linking-key', '12345'),
+    ('public_user_linking_key_feature_off', PUBLIC_USER, False, '12345', 'test-linking-key', None),
+    ('staff_linking_key', STAFF_ROLE, True, '12345', 'test-linking-key', None),
     ('public_user_placeholder_account', PUBLIC_USER, True, '0', None, None),
     ('staff', STAFF_ROLE, True, '12345', None, None),
     ('system', SYSTEM_ROLE, True, '12345', None, None),
@@ -1985,7 +2051,8 @@ def test_create_invoice_forwards_account_linking_key(session, requests_mock, cli
     ('sbc_finance_staff', SBC_FINANCE_STAFF_ROLE, True, '12345', None, None),
 ])
 def test_create_invoice_forwards_account_id(session, requests_mock, client, jwt, monkeypatch,
-                                            test_name, role, feature_on, account_id, linking_key, expected_account):
+                                            test_name, role, feature_on, account_id, linking_key, expected_account,
+                                            authorized_business_filing_user):
     """Assert that create_invoice forwards a real Account-Id to pay-api only for callers authorized through auth."""
     mock_new_feature(monkeypatch, 'authV2AccountId', feature_on)
     identifier = 'CP1234567'
@@ -2545,11 +2612,6 @@ def test_dod(session, requests_mock, client, jwt, monkeypatch, test_name, legal_
         lambda flag, _user=None, _account_id=None: enabled_filings
         if flag == 'enabled-specific-filings' else {}
     )
-    monkeypatch.setattr(
-        'legal_api.services.flags.is_on',
-        lambda flag: True
-        if flag == 'enabled-deeper-permission-action' else {}
-    )
     dod = copy.deepcopy(FILING_HEADER)
     del dod['filing']['header']['routingSlipNumber']
     del dod['filing']['header']['waiveFees']
@@ -2629,11 +2691,6 @@ def test_ta(session, requests_mock, client, jwt, monkeypatch, test_name, legal_t
         'legal_api.services.flags.value',
         lambda flag, _user=None, _account_id=None: enabled_filings
         if flag == 'enabled-specific-filings' else []
-    )
-    monkeypatch.setattr(
-        'legal_api.services.flags.is_on',
-        lambda flag: True
-        if flag == 'enabled-deeper-permission-action' else {}
     )
     ta = copy.deepcopy(TRANSITION_FILING_TEMPLATE)
     ta['filing']['business']['identifier'] = identifier

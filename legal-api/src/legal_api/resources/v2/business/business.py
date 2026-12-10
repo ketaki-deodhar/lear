@@ -46,6 +46,7 @@ from legal_api.services.authz import (
     get_allowable_actions,
     get_allowed,
     get_could_files,
+    get_linked_account_id,
     has_any_roles,
     is_account_member,
     is_new_feature_enabled,
@@ -81,7 +82,7 @@ def get_businesses(identifier: str):
     if auth_v2_denied("authV2Business", "business", identifier, jwt, ["view"]):
         return jsonify({"message":
                         f"You are not authorized to view business {identifier}."}), \
-            HTTPStatus.UNAUTHORIZED
+            HTTPStatus.FORBIDDEN
 
     is_staff = has_any_roles(jwt, [
         STAFF_ROLE,
@@ -208,6 +209,16 @@ def post_businesses():
         return {"message": babel("You are not authorized to create a business for this account.")}, \
             HTTPStatus.FORBIDDEN
 
+    # A vendor filing for a firm sends its own account in the body; the temp identifier must belong to the firm.
+    # Use the account which the linking key is bound to for creation and affiliation.
+    if request.headers.get("Account-Linking-Key"):
+        linked_account_id = get_linked_account_id(jwt.get_token_auth_header())
+        if not linked_account_id:
+            log_unauthorized_request("business create (linking key)", filing_account_id)
+            return {"message": babel("Invalid or unauthorized linking key.")}, HTTPStatus.FORBIDDEN
+        filing_account_id = linked_account_id
+        json_input["filing"]["header"]["accountId"] = linked_account_id
+
     bootstrap = RegistrationBootstrapService.create_bootstrap(filing_account_id)
     if not isinstance(bootstrap, RegistrationBootstrap):
         return {"error": babel(f"Unable to create {filing_title} Filing.")}, \
@@ -302,10 +313,7 @@ def set_ar_reminder(identifier):
                         f"You are not authorized to update the ar reminder for {identifier}."}), \
             HTTPStatus.FORBIDDEN
 
-    if (
-        flags.is_on("enable-permissions-for-action") and
-        PermissionService.check_user_permission(ListActionsPermissionsAllowed.AR_REMINDER_OPT_OUT.value)
-    ):
+    if PermissionService.check_user_permission(ListActionsPermissionsAllowed.AR_REMINDER_OPT_OUT.value):
         return (
             jsonify({
                 "message": (

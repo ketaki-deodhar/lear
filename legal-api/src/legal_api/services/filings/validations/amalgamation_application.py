@@ -49,6 +49,7 @@ from legal_api.services.filings.validations.special_resolution import (
     validate_signing_date,
 )
 from legal_api.services.permissions import ListActionsPermissionsAllowed, PermissionService
+from legal_api.services.request_context import get_request_context
 from legal_api.services.utils import get_date, get_str
 from legal_api.utils.auth import jwt
 
@@ -90,7 +91,10 @@ def validate(amalgamation_json: dict, account_id) -> Error | None:
         return msg  # Cannot continue validation without legal_type
 
     # (flags.value is None when the flag client is unavailable - treat as nothing enabled)
-    enabled_legal_types = (flags.value("supported-amalgamation-entities") or "").split()
+    request_context = get_request_context()
+    enabled_legal_types = (flags.value("supported-amalgamation-entities",
+                                       request_context.user,
+                                       request_context.account_id) or "").split()
     if legal_type not in enabled_legal_types:
         return Error(HTTPStatus.FORBIDDEN,
                      [{"error": babel(f"{legal_type} is not enabled for amalgamation entities.")}])
@@ -99,19 +103,18 @@ def validate(amalgamation_json: dict, account_id) -> Error | None:
 
     msg.extend(_validate_name_request_section(amalgamation_json, amalgamation_type, legal_type, filing_type))
 
-    if flags.is_on("enabled-deeper-permission-action"):
-        err = validate_permission_and_completing_party(
-            None,
-            amalgamation_json,
-            filing_type,
-            msg,
-            {"check_name":False,
-            "check_email":True,
-            "check_address":False,
-            "check_document_email":True}
-                            )
-        if err:
-            return err
+    err = validate_permission_and_completing_party(
+        None,
+        amalgamation_json,
+        filing_type,
+        msg,
+        {"check_name":False,
+         "check_email":True,
+         "check_address":False,
+         "check_document_email":True}
+    )
+    if err:
+        return err
     msg.extend(validate_party(amalgamation_json, amalgamation_type, filing_type, legal_type))
     msg.extend(validate_parties_names(amalgamation_json, filing_type, legal_type))
     msg.extend(validate_parties_addresses(amalgamation_json, filing_type))
@@ -486,7 +489,7 @@ def _validate_foreign_rules(  # noqa: PLR0913
                 "error": f"A {legal_name} foreign corporation cannot be marked as Primary or Holding.",
                 "path": amalgamating_business_path
             })
-    elif flags.is_on("enabled-deeper-permission-action"):
+    else:
         permission_error = PermissionService.check_user_permission(
             ListActionsPermissionsAllowed.AML_OVERRIDES.value,
             message="Permission Denied - You do not have permissions to amalgamate a foreign corporation."
@@ -497,30 +500,19 @@ def _validate_foreign_rules(  # noqa: PLR0913
                 "path": amalgamating_business_path
             })
             return msg
-    else:
-        msg.append({
-            "error": (f"{legal_name} foreign corporation cannot "
-                    "be amalgamated except by Registries staff."),
-            "path": amalgamating_business_path
-        })
-
     return msg
 
 
 def _check_aml_permission_or_default_error(msg: list, message: str, default_error: dict) -> bool:
-        if flags.is_on("enabled-deeper-permission-action"):
-            permission_error = PermissionService.check_user_permission(
-                ListActionsPermissionsAllowed.AML_OVERRIDES.value,
-                message=message
-            )
-            if permission_error:
-                msg.append({
-                    "error": permission_error.msg[0].get("message"),
-                    "path": default_error.get("path")
-                })
-                return True
-        else:
-            msg.append(default_error)
+        permission_error = PermissionService.check_user_permission(
+            ListActionsPermissionsAllowed.AML_OVERRIDES.value,
+            message=message
+        )
+        if permission_error:
+            msg.append({
+                "error": permission_error.msg[0].get("message"),
+                "path": default_error.get("path")
+            })
             return True
         return False
 

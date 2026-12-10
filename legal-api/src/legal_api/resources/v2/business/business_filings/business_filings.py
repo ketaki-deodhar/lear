@@ -56,7 +56,6 @@ from business_model.models.colin_event_id import ColinEventId
 from flask_jwt_oidc import JwtManager
 from legal_api.constants import BOB_DATE
 from legal_api.core import Filing as CoreFiling
-from legal_api.core.constants import REDACTED_STAFF_SUBMITTER
 from legal_api.exceptions import BusinessException
 from legal_api.resources.v2.business.bp import bp
 from legal_api.services import (
@@ -119,7 +118,7 @@ def get_filings(identifier: str, filing_id: int | None = None):
         if auth_v2_denied("authV2Filing", "filing", identifier, jwt, ["view"]):
             return jsonify({"message":
                             f"You are not authorized to view filing {identifier}."}), \
-                HTTPStatus.UNAUTHORIZED
+                HTTPStatus.FORBIDDEN
 
         return ListFilingResource.get_single_filing(identifier, filing_id)
 
@@ -138,7 +137,7 @@ def get_filing_changes(identifier: str, filing_id: int):
     if not authorized(identifier, jwt, action=["view"]):
         return jsonify({
             "message": f"You are not authorized to view filing {identifier}."
-            }), HTTPStatus.UNAUTHORIZED
+            }), HTTPStatus.FORBIDDEN
 
     if filing.status != Filing.Status.DRAFT.value:
         return jsonify({"message": "A changes report is only available for draft filings."}), HTTPStatus.BAD_REQUEST
@@ -259,7 +258,7 @@ def delete_filings(identifier, filing_id=None):
     if not authorized(identifier, jwt, action=["edit"]):
         return jsonify({"message":
                         _("You are not authorized to delete a filing for:") + identifier}), \
-            HTTPStatus.UNAUTHORIZED
+            HTTPStatus.FORBIDDEN
 
     business, filing = ListFilingResource.get_business_and_filing(identifier, filing_id)
     if not filing:
@@ -310,7 +309,7 @@ def patch_filings(identifier, filing_id=None):
     if not authorized(identifier, jwt, action=["edit"]):
         return jsonify({"message":
                         _("You are not authorized to delete a filing for:") + identifier}), \
-            HTTPStatus.UNAUTHORIZED
+            HTTPStatus.FORBIDDEN
 
     if identifier.startswith("T"):
         q = db.session.query(Filing). \
@@ -436,26 +435,15 @@ class ListFilingResource:  # pylint: disable=too-many-public-methods
             return legal_api.reports.get_pdf(rv.storage, report_type)
 
         filing_json = rv.json
-        submitter_displayname = REDACTED_STAFF_SUBMITTER
-        if (submitter := rv.storage.filing_submitter) and submitter.username and \
-                not rv.redact_submitter(rv.storage.submitter_roles, jwt):
-            submitter_displayname = submitter.display_name or submitter.username
-
-        filing_json["filing"]["header"]["submitter"] = submitter_displayname
+        filing_json["filing"]["header"]["submitter"] = CoreFiling._get_submitter_displayname(rv.storage, jwt)
         if rv.status == Filing.Status.PENDING.value:
             ListFilingResource.get_payment_update(filing_json)
         if (rv.status == Filing.Status.WITHDRAWN.value or rv.storage.withdrawal_pending) and identifier.startswith("T"):
             now_filing = ListFilingResource.get_notice_of_withdrawal(filing_json["filing"]["header"]["filingId"])
             filing_json["filing"]["noticeOfWithdrawal"] = now_filing.json
 
-            submitter = now_filing.filing_submitter
-            if submitter and submitter.username and jwt:
-                if rv.redact_submitter(now_filing.submitter_roles, jwt):
-                    submitter_displayname = REDACTED_STAFF_SUBMITTER
-                else:
-                    submitter_displayname = submitter.display_name or submitter.username
-
-                filing_json["filing"]["noticeOfWithdrawal"]["filing"]["header"]["submitter"] = submitter_displayname
+            filing_json["filing"]["noticeOfWithdrawal"]["filing"]["header"]["submitter"] = \
+                CoreFiling._get_submitter_displayname(now_filing, jwt)
 
         elif (rv.status in [Filing.Status.CHANGE_REQUESTED.value,
                             Filing.Status.APPROVED.value,
@@ -677,11 +665,7 @@ class ListFilingResource:  # pylint: disable=too-many-public-methods
         if err := PermissionService.check_filing_enabled(filing_type, filing_sub_type):
             return jsonify(err.msg), err.code
 
-        if (
-            flags.is_on("enable-permissions-for-action")
-            and
-            not PermissionService.has_permissions_for_action(filing_type, legal_type, filing_sub_type)
-        ):
+        if not PermissionService.has_permissions_for_action(filing_type, legal_type, filing_sub_type):
             return (
                 jsonify({
                     "message": (
@@ -695,7 +679,7 @@ class ListFilingResource:  # pylint: disable=too-many-public-methods
             return jsonify({
                 "message": f"Not Authorized - You are not authorized to submit filings for {identifier}."
                 }), \
-                HTTPStatus.UNAUTHORIZED
+                HTTPStatus.FORBIDDEN
         if not is_allowed(business, state, filing_type, legal_type, jwt, filing_sub_type, filing):
             blockers = [blocker_type.value
                         for blocker_type, is_blocked in business_blocker_check(business, filing is not None).items()

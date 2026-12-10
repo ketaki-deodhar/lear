@@ -205,13 +205,11 @@ def get_scoped_account_id() -> str | None:
     """Return the Account-Id header when auth and pay lookups must be scoped to that account.
 
     - header missing or a UI placeholder: None
-    - Account-Linking-Key sent: None, the linking key path is left as it was
     - authV2AccountId off: None
+    - Account-Linking-Key sent: still returned, auth validates the key against this (vendor) account
     """
     account_id = (request.headers.get("Account-Id") or "").strip()
     if not account_id or account_id.lower() in PLACEHOLDER_ACCOUNT_IDS:
-        return None
-    if request.headers.get("Account-Linking-Key"):
         return None
     return account_id if is_new_feature_enabled(ACCOUNT_SCOPED_AUTH_FEATURE) else None
 
@@ -1474,6 +1472,17 @@ def get_account_products(token: str, account_id: str | None = None) -> list:
     if not resp or resp.status_code != HTTPStatus.OK or not isinstance(resp.json(), list):
         return None
     return resp.json()
+
+
+def get_linked_account_id(token: str) -> int | str | None:
+    """Return the source (firm) account bound to the request's Account-Linking-Key, or None if auth refuses it.
+
+    - requires Account-Linking-Key header which is forwarded by _call_auth_api
+    """
+    resp = _call_auth_api("linking-keys/validate", token, get_scoped_account_id())
+    if not resp or resp.status_code != HTTPStatus.OK:
+        return None
+    return (resp.json() or {}).get("accountId")
 
 
 def has_product(code: str, token: str) -> bool:

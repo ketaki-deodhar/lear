@@ -35,7 +35,7 @@ from legal_api import create_app
 from legal_api.services.authz import BASIC_USER, COLIN_SVC_ROLE, CONTACT_CENTRE_STAFF_ROLE , MAXIMUS_STAFF_ROLE, \
     PUBLIC_USER, STAFF_ROLE, SBC_STAFF_ROLE, SBC_FINANCE_STAFF_ROLE, AuthServiceUnavailableError, \
     authorized, get_auth_identifier, is_allowed, get_allowed, get_allowed_filings, get_allowable_actions, get_allowable_filings_dict, \
-    get_staff_draft_bypass_filing_types, has_blocker_filing, is_draft_rebase_scoped_filing
+    get_linked_account_id, get_staff_draft_bypass_filing_types, has_blocker_filing, is_draft_rebase_scoped_filing
 from legal_api.services.permissions import PermissionService
 from legal_api.services.warnings.business.business_checks import WarningType
 from registry_schemas.example_data import (
@@ -4336,11 +4336,12 @@ def test_auth_v2_denied(monkeypatch, app, jwt, caplog, test_name, flag_on, is_au
     ('gate_on_placeholder_zero', True, '0', None, None),
     ('gate_on_placeholder_undefined', True, 'undefined', None, None),
     ('gate_on_placeholder_null', True, 'null', None, None),
-    ('gate_on_linking_key', True, '2468', 'test-linking-key', None),
+    ('gate_on_linking_key', True, '2468', 'test-linking-key', '2468'),
+    ('gate_off_linking_key', False, '2468', 'test-linking-key', None),
 ])
 def test_authorized_scopes_to_account(monkeypatch, app, jwt, requests_mock,
                                       test_name, flag_on, account_id, linking_key, expected_header):
-    """Assert that only a real Account-Id reaches auth, with the gate on and no linking key."""
+    """Assert that only a real Account-Id reaches auth, with the gate on, with or without a linking key."""
     from legal_api.services import authz
     monkeypatch.setattr(authz, 'is_new_feature_enabled', lambda feature: flag_on)
     auth_mock = requests_mock.get(f"{app.config['AUTH_SVC_URL']}/entities/CP7654321/authorizations",
@@ -4350,6 +4351,7 @@ def test_authorized_scopes_to_account(monkeypatch, app, jwt, requests_mock,
         assert authz.authorized('CP7654321', jwt, ['edit'])
 
     assert auth_mock.last_request.headers.get('Account-Id') == expected_header
+    assert auth_mock.last_request.headers.get('Account-Linking-Key') == linking_key
 
 
 @pytest.mark.parametrize('test_name, flag_on, expected_log', [
@@ -4365,6 +4367,37 @@ def test_authorized_account_denied(monkeypatch, app, jwt, requests_mock, caplog,
         assert not authz.authorized('CP7654321', jwt, ['edit'])
 
     assert ('Unauthorized request for account-scoped entity access: CP7654321' in caplog.text) is expected_log
+
+
+@pytest.mark.parametrize('test_name, validate_status, validate_json, expected', [
+    ('linked_key_valid', HTTPStatus.OK, {'accountId': 999, 'vendorAccountId': 2468}, 999),
+    ('linked_key_refused', HTTPStatus.FORBIDDEN, {'message': 'Invalid or unauthorized linking key.'}, None),
+    ('linked_key_or_claim_missing', HTTPStatus.BAD_REQUEST, {'message': 'Account-Linking-Key header required.'}, None),
+])
+def test_get_linked_account_id(app, jwt, requests_mock, test_name, validate_status, validate_json, expected):
+    """Assert the firm account is returned when auth validates the linking key."""
+    requests_mock.get(f"{app.config['AUTH_SVC_URL']}/linking-keys/validate",
+                      json=validate_json, status_code=validate_status)
+    with jwt_request_context(app, jwt, roles=[PUBLIC_USER], **{'Account-Linking-Key': 'test-linking-key'}):
+        assert get_linked_account_id(jwt.get_token_auth_header()) == expected
+
+
+@pytest.mark.parametrize('test_name, account_scope_on, account_id, expected_header', [
+    ('linked_key_account_scope_on', True, '2468', '2468'),
+    ('linked_key_account_scope_off', False, '2468', None),
+])
+def test_get_linked_account_id_forwards_headers(monkeypatch, app, jwt, requests_mock,
+                                                test_name, account_scope_on, account_id, expected_header):
+    """Assert validate gets the linking key, and the vendor Account-Id scoped the same as other auth calls."""
+    mock_new_feature(monkeypatch, 'authV2AccountId', account_scope_on)
+    validate_mock = requests_mock.get(f"{app.config['AUTH_SVC_URL']}/linking-keys/validate",
+                                      json={'accountId': 999, 'vendorAccountId': 2468})
+    with jwt_request_context(app, jwt, roles=[PUBLIC_USER], account_id=account_id,
+                             **{'Account-Linking-Key': 'test-linking-key'}):
+        get_linked_account_id(jwt.get_token_auth_header())
+
+    assert validate_mock.last_request.headers.get('Account-Linking-Key') == 'test-linking-key'
+    assert validate_mock.last_request.headers.get('Account-Id') == expected_header
 
 
 def test_account_products_cached_per_caller(app, jwt, requests_mock):
