@@ -417,8 +417,8 @@ EVENT_FILING_DISPLAY_NAME_MAPPING = {
     EventFilings.FILE_NOALB: 'Notice of Alteration from a BC Unlimited Liability Company to Become a BC Company',
     EventFilings.FILE_NOALU: 'Notice of Alteration from a BC Company to Become a BC Unlimited Liability Company',
     EventFilings.FILE_NOALC: 'Notice of Alteration from a BC Company to Become a Community Contribution Company',
-    EventFilings.FILE_NOALE: 'Notice of Alteration from a BC Company to a Benefit Company',
-    EventFilings.FILE_NOALR: 'Notice of Alteration from a Benefit Company to a BC Company',
+    EventFilings.FILE_NOALE: 'Alteration',
+    EventFilings.FILE_NOALR: 'Alteration',
     EventFilings.FILE_AM_AR: 'Amendment - Annual Report',
     EventFilings.FILE_AM_BC: 'Amendment - Translated Name',
     EventFilings.FILE_AM_LI: 'Amendment - Ledger Information',
@@ -651,4 +651,6 @@ LEGAL_TYPE_CHANGE_FILINGS = {
     EventFilings.FILE_NOALB: ['ULC', 'BC'],
     EventFilings.FILE_NOALU: ['BC', 'ULC'],
     EventFilings.FILE_NOALC: ['BC', 'CC'],
+    EventFilings.FILE_NOALE: ['BC', 'BEN'],
+    EventFilings.FILE_NOALR: ['BEN', 'BC'],
 }
